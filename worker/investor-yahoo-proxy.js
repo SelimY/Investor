@@ -20,8 +20,9 @@
 //                          geçmiş tarih fiyatı; yanıt results ANAHTAR bazlı: {ok, price, source, method, asOf}
 //                          TEFAS için yalnızca snapshot'taki son iki iş günü desteklenir (tam seri: Faz 4).
 //
-//   POST /sparklinePost  (v2.1)            son ~1 haftalık fiyat serisi (mini grafik için)
-//     Body:  {"items":[{"id":"^GSPC","assetType":"Gösterge"}, ...]}  (en fazla 50 kalem; sembol Yahoo'ya olduğu gibi gider)
+//   POST /sparklinePost  (v2.1, v2.2: days)  son N günlük fiyat serisi (mini grafik için)
+//     Body:  {"days":15,"items":[{"id":"^GSPC","assetType":"Gösterge"}, ...]}  (en fazla 50 kalem; sembol Yahoo'ya olduğu gibi gider)
+//       days: takvim günü, 2-365 (varsayılan 7). ≤60 gün saatlik, daha uzunsa günlük mum kullanılır.
 //     Yanıt: {"fetchedAt":"…","results":{"^GSPC":{ok:true, points:[…en çok 40 kapanış…], first, last, changePct, up, from, to, interval}, …}}
 //       up = serinin SON değeri ilk değerinden büyük mü (tüm hafta yükseliş = true). Hatalı kalem: {ok:false, error}
 //
@@ -165,7 +166,7 @@ async function fetchHistoricalPrice(symbol, dateStr, timeStr) {
 // ============================================================================================
 // v2 — FİYAT AĞ GEÇİDİ
 // ============================================================================================
-const WORKER_VERSION = '2.1.0';
+const WORKER_VERSION = '2.2.0';
 const TEFAS_SNAPSHOT_URL = 'https://raw.githubusercontent.com/SelimY/Investor/data/tefas_prices.json';
 const TEFAS_SNAPSHOT_MEMO_MS = 5 * 60 * 1000;   // isolate içi bellek ömrü
 const TEFAS_SNAPSHOT_EDGE_TTL_S = 1800;         // Cloudflare edge önbelleği (sn)
@@ -394,9 +395,20 @@ function downsampleSeries(arr, max) {
   return out;
 }
 
-async function yahooSparkline(symbol) {
+const SPARK_MIN_DAYS = 2, SPARK_MAX_DAYS = 365, SPARK_DEFAULT_DAYS = 7;
+function clampSparkDays(v) {
+  const n = Math.round(Number(v));
+  if (!isFinite(n)) return SPARK_DEFAULT_DAYS;
+  return Math.min(SPARK_MAX_DAYS, Math.max(SPARK_MIN_DAYS, n));
+}
+
+async function yahooSparkline(symbol, days) {
   try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=60m`;
+    // period2'yi 15 dk'ya yuvarla: aynı istek edge önbelleğinde ortak anahtar olsun
+    const p2 = Math.floor(Date.now() / 900000) * 900;
+    const p1 = p2 - days * 86400;
+    const interval = days <= 60 ? '60m' : '1d';
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=${interval}`;
     const res = await fetch(url, { headers: { 'User-Agent': YAHOO_UA }, cf: { cacheTtl: SPARK_EDGE_TTL_S, cacheEverything: true } });
     let data = null;
     try { data = await res.json(); } catch (e) { data = null; }
@@ -413,7 +425,7 @@ async function yahooSparkline(symbol) {
     if (pts.length < 2) return { ok: false, source: 'yahoo', error: 'Haftalık seri bulunamadı' };
     const first = pts[0], last = pts[pts.length - 1];
     return {
-      ok: true, source: 'yahoo', interval: '60m',
+      ok: true, source: 'yahoo', interval, days,
       points: downsampleSeries(pts, SPARK_MAX_POINTS).map(v => Math.round(v * 10000) / 10000),
       first, last,
       changePct: first ? (last - first) / first * 100 : null,
@@ -435,11 +447,12 @@ async function handleSparklinePost(request) {
   if (raw.length > MAX_ITEMS) return jsonResponse({ error: `Tek istekte en fazla ${MAX_ITEMS} kalem desteklenir` }, 400);
   const items = normalizeItems(raw);
   if (!items) return jsonResponse({ error: 'Her kalemde boş olmayan bir "id" gerekli' }, 400);
+  const days = (body && body.days != null) ? clampSparkDays(body.days) : SPARK_DEFAULT_DAYS;
   const results = {};
   await Promise.all(items.map(async it => {
-    results[it.id] = await yahooSparkline(yahooSymbolFor(it.ticker, it.assetType));
+    results[it.id] = await yahooSparkline(yahooSymbolFor(it.ticker, it.assetType), days);
   }));
-  return jsonResponse({ fetchedAt: new Date().toISOString(), results });
+  return jsonResponse({ fetchedAt: new Date().toISOString(), days, results });
 }
 
 async function handleHealth() {

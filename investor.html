@@ -221,28 +221,28 @@ html.dark{ --ind-pos-ink:var(--teal); --ind-neg-ink:var(--accent); }
 .ind-btn:hover{ color:var(--accent); border-color:var(--accent); }
 .ind-body{ flex:1; min-height:0; }
 .ind-empty{ font-size:13px; color:var(--muted); padding:20px 4px; }
-.ind-grid{ height:100%; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); grid-auto-rows:minmax(84px,1fr); gap:10px; }
+.ind-grid{ height:100%; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); grid-auto-rows:minmax(96px,1fr); gap:10px; }
 .ind-tile{
   border:1px solid var(--border); border-radius:var(--radius-md); padding:12px; background:var(--surface);
-  display:flex; flex-direction:column; justify-content:space-between; min-width:0;
+  display:flex; flex-direction:column; min-width:0;
 }
 .ind-tile.value-first{ background:var(--surface-2); }
 .ind-tile-label{ display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; min-width:0; }
 .ind-tile-label-text{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ind-ext{ flex:0 0 auto; color:var(--muted); }
 /* v0.16: tüm kutu TradingView bağlantısı (görünmez kaplama bağlantısı — klavye ile de odaklanır) */
 .ind-tile{ position:relative; }
 .ind-tile.has-link{ transition:border-color .15s; }
 .ind-tile.has-link:hover{ border-color:var(--teal); }
-.ind-tile.has-link:hover .ind-ext{ color:var(--teal); }
 .ind-tile-link{ position:absolute; inset:0; border-radius:inherit; z-index:2; }
 .ind-tile-link:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
-.ind-tile-body{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
-.ind-tile-body > div:first-child{ min-width:0; }
+.ind-tile .ind-head-val{ margin-top:6px; }
+.ind-tile-foot{ margin-top:auto; padding-top:6px; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; min-width:0; }
+.ind-tile-foot .ind-sub{ margin-top:0; }
 /* v0.16: haftalık mini grafik (eksensiz) */
 :root{ --spark-up:#1A9E5F; --spark-down:#D6382B; --spark-flat:var(--muted); }
 html.dark{ --spark-up:#3DD68C; --spark-down:#FF6B5B; }
-.ind-spark{ position:relative; width:52px; height:34px; flex:0 0 auto; }
+.ind-spark{ position:relative; width:52px; height:28px; flex:0 0 auto; }
+.ind-tile-foot .ind-spark{ flex:1 1 auto; max-width:96px; min-width:44px; margin-right:2px; }
 .ind-spark svg{ display:block; width:100%; height:100%; overflow:visible; }
 .ind-spark polyline{ fill:none; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .ind-spark.up polyline{ stroke:var(--spark-up); } .ind-spark.down polyline{ stroke:var(--spark-down); } .ind-spark.flat polyline{ stroke:var(--spark-flat); }
@@ -568,7 +568,7 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
   <div class="topbar-inner">
     <div class="brand">
       <span class="brand-mark">◎</span>
-      <span class="brand-text">Investor<span class="brand-version">v0.16.0</span></span>
+      <span class="brand-text">Investor<span class="brand-version">v0.17.0</span></span>
     </div>
     <div class="topbar-right">
       <div class="mode-toggle" role="group" aria-label="Hesaplama modu">
@@ -880,7 +880,7 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
 
 </main>
 
-<footer>Investor v0.16.0</footer>
+<footer>Investor v0.17.0</footer>
 
 <!-- ================= MODAL: Import Data ================= -->
 <div class="modal-overlay" id="importDataModal" hidden>
@@ -921,6 +921,14 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
       <button type="button" class="modal-close" data-close="releaseNotesModal" aria-label="Kapat">&#x2715;</button>
     </div>
     <div class="modal-body">
+      <div class="release-note-entry">
+        <h3>v0.17.0 — Gösterge kutusu düzeni + parametrik mini grafik süresi</h3>
+        <ul>
+          <li><b>Mini grafik süresi parametrik:</b> artık "son 1 hafta" sabit değil; Gösterge düzenleme penceresindeki "Mini grafik süresi (gün)" alanından 2–365 gün arası ayarlanır. Varsayılan <b>15 gün</b> (tablo görünümünün sütun başlığı da buna göre değişir). Ayar bu tarayıcıda saklanır; süre değişince seriler yeniden çekilir. Worker v2.2.0 gerekir (<code>POST /sparklinePost</code> artık <code>days</code> alır); eski Worker'da mini grafik 5 günlük kalır</li>
+          <li><b>Kutu düzeni düzeltildi:</b> değer ile mini grafik üst üste biniyordu. Artık sıra: etiket → manşet değer (hemen altında) → kutunun en altında alt değer + mini grafik yan yana</li>
+          <li>Etiketin yanındaki ↗ oku kaldırıldı (kutunun tamamı yine TradingView bağlantısı)</li>
+        </ul>
+      </div>
       <div class="release-note-entry">
         <h3>v0.16.0 — Gösterge Değerler: TradingView bağlantısı + haftalık mini grafik</h3>
         <ul>
@@ -1378,7 +1386,9 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
     </div>
     <div class="modal-body">
       <p class="muted-note" style="line-height:1.6; margin:0;">Semboller Yahoo Finance sembolleridir (ör. <code>^GSPC</code>, <code>DX-Y.NYB</code>, <code>CL=F</code>). <b>TV Sembolü</b>, kutuya tıklanınca açılan TradingView grafiğinin sembolüdür (ör. <code>SP500</code>, <code>US100</code>, <code>DXY</code>); boş bırakılırsa kutu bağlantısız olur. <b>Manşet</b>: "Gün içi %" seçilirse manşette günlük değişim, altında değer; "Anlık değer" seçilirse manşette değer, altında günlük değişim gösterilir. Ekranda önce "Gün içi %" olanlar, sonra "Anlık değer" olanlar listelenir; sıra, her grubun kendi içinde geçerlidir. Değişiklikler Kaydet'e basana kadar uygulanmaz.</p>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <label for="indSparkDays" class="muted-note" style="display:flex; align-items:center; gap:6px; margin:0;">Mini grafik süresi (gün)
+          <input class="field" type="number" id="indSparkDays" min="2" max="365" step="1" style="width:76px; padding:6px 8px;"></label>
         <button type="button" class="import-btn secondary" id="indEditAddBtn">+ Gösterge Ekle</button>
         <button type="button" class="import-btn secondary" id="indEditResetBtn">Varsayılanlara Dön</button>
       </div>
@@ -1766,7 +1776,10 @@ else if (typeof exports === 'object'){
   const INDICATOR_TTL_MS = 5 * 60 * 1000;          // gösterge değeri önbellek ömrü: 5 dakika
   const INDICATOR_AUTO_REFRESH_MS = 60 * 1000;
   const SPARK_TTL_MS = 30 * 60 * 1000;             // v0.16: haftalık mini grafik serisi önbellek ömrü: 30 dakika
-  const SPARK_CACHE_PREFIX = 'investor_spark_v1_';     // sekme açıkken TTL kontrol aralığı (süresi dolanlar yenilenir)
+  const SPARK_CACHE_PREFIX = 'investor_spark_v1_';
+  const SPARK_DAYS_DEFAULT = 15;                   // v0.17: mini grafik kaç takvim günü gösterir (düzenleme penceresinden değiştirilir)
+  const SPARK_DAYS_MIN = 2, SPARK_DAYS_MAX = 365;
+  const SPARK_DAYS_KEY = 'investor_spark_days';     // sekme açıkken TTL kontrol aralığı (süresi dolanlar yenilenir)
   const INDICATOR_CACHE_PREFIX = 'investor_indicator_v1_';
   const INDICATOR_VIEW_KEY = 'investor_indicator_view'; // 'cards' (varsayılan) | 'table'
   // Yeni/eski veritabanı ilk kez market_indicators tablosunu aldığında yüklenen varsayılan liste.
@@ -3721,13 +3734,22 @@ else if (typeof exports === 'object'){
       if (!raw) return null;
       const o = JSON.parse(raw);
       if (!o || !Array.isArray(o.points) || o.points.length < 2) return null;
-      if (honorTtl && Date.now() - o.timestamp > SPARK_TTL_MS) return null;
+      if (honorTtl && (Date.now() - o.timestamp > SPARK_TTL_MS || o.days !== getSparkDays())) return null;  // gün sayısı değiştiyse seri bayat
       return o;
     } catch (e) { return null; }
   }
-  function sparkCacheWrite(symbol, r) {
-    try { localStorage.setItem(SPARK_CACHE_PREFIX + symbol, JSON.stringify({ symbol, points: r.points, timestamp: Date.now() })); } catch (e) {}
+  function sparkCacheWrite(symbol, r, days) {
+    try { localStorage.setItem(SPARK_CACHE_PREFIX + symbol, JSON.stringify({ symbol, points: r.points, days, timestamp: Date.now() })); } catch (e) {}
   }
+  function clampSparkDaysClient(v) {
+    const n = Math.round(Number(v));
+    if (!isFinite(n)) return SPARK_DAYS_DEFAULT;
+    return Math.min(SPARK_DAYS_MAX, Math.max(SPARK_DAYS_MIN, n));
+  }
+  function getSparkDays() {
+    try { const raw = localStorage.getItem(SPARK_DAYS_KEY); return raw == null ? SPARK_DAYS_DEFAULT : clampSparkDaysClient(raw); } catch (e) { return SPARK_DAYS_DEFAULT; }
+  }
+  function setSparkDays(n) { try { localStorage.setItem(SPARK_DAYS_KEY, String(clampSparkDaysClient(n))); } catch (e) {} }
   // Saf fonksiyon: seriyi 0-100 kutusuna oturtur (eksensiz çizgi). Renk: tüm hafta yükseliş = up, düşüş = down.
   function buildSparkline(points) {
     if (!Array.isArray(points) || points.length < 2) return null;
@@ -3745,13 +3767,12 @@ else if (typeof exports === 'object'){
     if (!spark) return '';
     return `<span class="ind-spark ${spark.dir}${mini ? ' mini' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${spark.pts}"/></svg><span class="ind-spark-dot" style="top:${spark.lastY.toFixed(1)}%"></span></span>`;
   }
-  const SPARK_DIR_TEXT = { up: 'hafta boyunca yükseliş', down: 'hafta boyunca düşüş', flat: 'hafta yatay' };
+  const SPARK_DIR_TEXT = { up: 'yükseliş', down: 'düşüş', flat: 'yatay' };
   // TradingView bağlantısı: TV sembolü boşsa bağlantı yok
   function indicatorTvUrl(row) {
     const t = String((row && row.tv_symbol) || '').trim();
     return t ? TRADINGVIEW_CHART_URL + encodeURIComponent(t) : '';
   }
-  const IND_EXT_ICON = '<svg class="ind-ext" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 1.5h5.5V7M8.5 1.5L1.5 8.5"/></svg>';
 
   // ---------- veri ----------
   function loadIndicatorRows(onlyEnabled) {
@@ -3774,7 +3795,7 @@ else if (typeof exports === 'object'){
   }
 
   // Saf fonksiyon: bir göstergenin ekranda ne gösterileceğini üretir (kart ve tablo aynı modeli kullanır)
-  function buildIndicatorView(row, entry, errText, sparkSeries) {
+  function buildIndicatorView(row, entry, errText, sparkSeries, sparkDays) {
     const pct = indicatorChangePct(entry);
     const dir = pct === null ? 'none' : (pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat'));
     const valueText = entry ? formatIndicatorValue(entry.price, row) : '—';
@@ -3790,7 +3811,7 @@ else if (typeof exports === 'object'){
     } else {
       v.tip = `${row.symbol}${entry.asOf ? ' · ' + entry.asOf : ''}${errText ? ' · son yenileme başarısız: ' + errText : ''}`;
     }
-    if (v.spark) v.tip += ` · son 1 hafta: ${SPARK_DIR_TEXT[v.spark.dir]}`;
+    if (v.spark) v.tip += ` · son ${sparkSeries && sparkDays ? sparkDays : getSparkDays()} gün: ${SPARK_DIR_TEXT[v.spark.dir]}`;
     if (v.url) v.tip += ' · TradingView\'de aç';
     return v;
   }
@@ -3807,18 +3828,18 @@ else if (typeof exports === 'object'){
     const head = `<div class="ind-head-val ${indDirClass(v.headDir)}">${indTri(v.headDir)}${escapeHtml(v.headText)}</div>`;
     const sub = `<div class="ind-sub ${v.subKind === 'delta' ? 'delta ' : ''}${indDirClass(v.subDir)}">${indTri(v.subDir)}${escapeHtml(v.subText)}</div>`;
     const link = v.url ? `<a class="ind-tile-link" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(v.label)} — TradingView'de grafiği aç"></a>` : '';
-    const label = `<span class="ind-tile-label"><span class="ind-tile-label-text">${escapeHtml(v.label)}</span>${v.url ? IND_EXT_ICON : ''}</span>`;
-    return `<div class="ind-tile${v.valueFirst ? ' value-first' : ''}${v.url ? ' has-link' : ''}" title="${escapeHtml(v.tip)}">${link}${label}<div class="ind-tile-body"><div>${head}${sub}</div>${sparkHtml(v.spark, false)}</div></div>`;
+    const label = `<span class="ind-tile-label"><span class="ind-tile-label-text">${escapeHtml(v.label)}</span></span>`;
+    return `<div class="ind-tile${v.valueFirst ? ' value-first' : ''}${v.url ? ' has-link' : ''}" title="${escapeHtml(v.tip)}">${link}${label}${head}<div class="ind-tile-foot">${sub}${sparkHtml(v.spark, false)}</div></div>`;
   }
   function indicatorTableHtml(views) {
     const rowsHtml = list => list.map(v =>
-      `<tr title="${escapeHtml(v.tip)}"><td>${v.url ? `<a class="ind-t-name" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(v.label)} — TradingView'de grafiği aç">${escapeHtml(v.label)}${IND_EXT_ICON}</a>` : escapeHtml(v.label)}</td>` +
+      `<tr title="${escapeHtml(v.tip)}"><td>${v.url ? `<a class="ind-t-name" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(v.label)} — TradingView'de grafiği aç">${escapeHtml(v.label)}</a>` : escapeHtml(v.label)}</td>` +
       `<td class="ind-t-head ${indDirClass(v.headDir)}"><span class="ind-t-cell">${indTri(v.headDir)}${escapeHtml(v.headText)}</span></td>` +
       `<td class="ind-t-sub ${v.subKind === 'delta' ? 'delta ' : ''}${indDirClass(v.subDir)}"><span class="ind-t-cell">${indTri(v.subDir)}${escapeHtml(v.subText)}</span></td>` +
       `<td class="ind-t-spark">${sparkHtml(v.spark, true)}</td></tr>`).join('');
     const changeFirst = views.filter(v => !v.valueFirst);
     const valueFirst = views.filter(v => v.valueFirst);
-    let html = '<div class="ind-table-wrap"><table class="ind-table"><thead><tr><th>Gösterge</th><th>Manşet</th><th>Alt değer</th><th>1 Hafta</th></tr></thead><tbody>';
+    let html = '<div class="ind-table-wrap"><table class="ind-table"><thead><tr><th>Gösterge</th><th>Manşet</th><th>Alt değer</th><th>' + getSparkDays() + ' Gün</th></tr></thead><tbody>';
     if (changeFirst.length) html += `<tr class="ind-group"><td colspan="4">Endeksler · gün içi % / değer</td></tr>${rowsHtml(changeFirst)}`;
     if (valueFirst.length) html += `<tr class="ind-group"><td colspan="4">Piyasa · anlık değer / gün içi %</td></tr>${rowsHtml(valueFirst)}`;
     return html + '</tbody></table></div>';
@@ -3849,7 +3870,7 @@ else if (typeof exports === 'object'){
       const entry = indicatorCacheRead(r.symbol, false); // süresi dolmuş son değer yine de gösterilir
       if (entry && entry.timestamp > latest) latest = entry.timestamp;
       const sp = sparkCacheRead(r.symbol, false); // süresi dolmuş seri de çizilir (yenisi gelene kadar)
-      return buildIndicatorView(r, entry, indicatorErrors[r.symbol], sp ? sp.points : null);
+      return buildIndicatorView(r, entry, indicatorErrors[r.symbol], sp ? sp.points : null, sp ? sp.days : null);
     });
     body.innerHTML = view === 'cards' ? `<div class="ind-grid">${views.map(indicatorCardHtml).join('')}</div>` : indicatorTableHtml(views);
     if (timeEl) {
@@ -3897,6 +3918,7 @@ else if (typeof exports === 'object'){
   // v0.16: haftalık mini grafik serileri (Worker v2.1 /sparklinePost). Worker eski sürümse sessizce atlanır: kutular grafiksiz çalışır.
   async function refreshSparklines(symbols, force) {
     if (sparkFetchInFlight) return;
+    const days = getSparkDays();
     const need = symbols.filter(s => force || !sparkCacheRead(s, true));
     if (!need.length) return;
     sparkFetchInFlight = true;
@@ -3907,9 +3929,9 @@ else if (typeof exports === 'object'){
         try {
           const res = await fetch(`${PRICE_GATEWAY_URL}/sparklinePost`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ items: chunk.map(s => ({ id: s, assetType: 'Gösterge' })) })
+            body: JSON.stringify({ days, items: chunk.map(s => ({ id: s, assetType: 'Gösterge' })) })
           });
-          if (res.status === 404) throw new Error('/sparklinePost bulunamadı — Cloudflare Worker\'ı v2.1 ile yeniden deploy edin');
+          if (res.status === 404) throw new Error('/sparklinePost bulunamadı — Cloudflare Worker\'ı v2.2 ile yeniden deploy edin');
           if (!res.ok) throw new Error('Worker HTTP ' + res.status);
           payload = await res.json();
         } catch (e) {
@@ -3917,7 +3939,7 @@ else if (typeof exports === 'object'){
           continue;
         }
         const results = (payload && payload.results) || {};
-        chunk.forEach(s => { const r = results[s]; if (r && r.ok && Array.isArray(r.points)) sparkCacheWrite(s, r); });
+        chunk.forEach(s => { const r = results[s]; if (r && r.ok && Array.isArray(r.points)) sparkCacheWrite(s, r, days); });
       }
     } finally {
       sparkFetchInFlight = false;
@@ -4014,11 +4036,18 @@ else if (typeof exports === 'object'){
     }));
     setIndicatorEditorError('');
     renderIndicatorEditor();
+    const sd = document.getElementById('indSparkDays'); if (sd) sd.value = getSparkDays();
     openModal('indicatorEditModal');
   }
   function saveIndicatorEditor() {
     const norm = normalizeIndicatorRows(indEditRows);
     if (!norm.ok) { setIndicatorEditorError(norm.error); return; }
+    const sdEl = document.getElementById('indSparkDays');
+    if (sdEl) {
+      const n = Number(sdEl.value);
+      if (!Number.isInteger(n) || n < SPARK_DAYS_MIN || n > SPARK_DAYS_MAX) { setIndicatorEditorError(`Mini grafik süresi ${SPARK_DAYS_MIN}-${SPARK_DAYS_MAX} arası bir gün sayısı olmalı.`); return; }
+      setSparkDays(n);
+    }
     try { saveIndicatorRows(norm.rows); }
     catch (e) { setIndicatorEditorError('Kaydedilemedi: ' + e.message); return; }
     closeModal('indicatorEditModal');

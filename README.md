@@ -12,7 +12,7 @@ Tek dosyalık, veritabanı gerektirmeyen (SQLite/WASM gömülü) tarayıcı taba
 
 ## İçerik
 
-- **`investor.html`** — Uygulamanın güncel sürümü (v0.16.0). Doğrudan tarayıcıda açılabilir; FSA desteği için `https://` veya `localhost` üzerinden servis edilmesi önerilir.
+- **`investor.html`** — Uygulamanın güncel sürümü (v0.17.0). Doğrudan tarayıcıda açılabilir; FSA desteği için `https://` veya `localhost` üzerinden servis edilmesi önerilir.
 - **`Archive/`** — Önceki/arşivlenmiş sürümler.
 - **`Tools/`** — Geliştirme sırasında kullanılan yardımcı test araçları (ör. Yahoo Finance bağlantı testi).
 
@@ -22,6 +22,6 @@ Tek dosyalık, veritabanı gerektirmeyen (SQLite/WASM gömülü) tarayıcı taba
 
 ## Fiyat altyapısı
 
-Investor tüm fiyat sorgularını tek bir Cloudflare Worker'a (`worker/investor-yahoo-proxy.js`, v2.1) gönderir; Worker Yahoo (canlı) ve TEFAS (son kapanış) fiyatlarını konsolide eder. TEFAS verisi, GitHub Actions'ın (`.github/workflows/tefas-snapshot.yml`) hafta içi akşam ürettiği `data` dalındaki snapshot'tan gelir. Tasarım: [`docs/PRICE_GATEWAY_DESIGN.md`](docs/PRICE_GATEWAY_DESIGN.md).
+Investor tüm fiyat sorgularını tek bir Cloudflare Worker'a (`worker/investor-yahoo-proxy.js`, v2.2) gönderir; Worker Yahoo (canlı) ve TEFAS (son kapanış) fiyatlarını konsolide eder. TEFAS verisi, GitHub Actions'ın (`.github/workflows/tefas-snapshot.yml`) hafta içi akşam ürettiği `data` dalındaki snapshot'tan gelir. Tasarım: [`docs/PRICE_GATEWAY_DESIGN.md`](docs/PRICE_GATEWAY_DESIGN.md).
 
-**Worker'ı güncelleme:** Cloudflare paneli → Workers & Pages → `investor-yahoo-proxy` → Edit code → `worker/investor-yahoo-proxy.js` içeriğini yapıştır → Deploy. Doğrulama: `https://investor-yahoo-proxy.yanniers.workers.dev/health` adresi `"version":"2.1.0"` ve TEFAS snapshot durumunu göstermeli.
+**Worker'ı güncelleme:** Cloudflare paneli → Workers & Pages → `investor-yahoo-proxy` → Edit code → `worker/investor-yahoo-proxy.js` içeriğini yapıştır → Deploy. Doğrulama: `https://investor-yahoo-proxy.yanniers.workers.dev/health` adresi `"version":"2.2.0"` ve TEFAS snapshot durumunu göstermeli.

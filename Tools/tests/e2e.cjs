@@ -117,13 +117,13 @@ const pricesReqs = a => a.requests.filter(r => r.url.endsWith('/pricesPost'));
   ok('tek /pricesPost isteği: 9 sembol, assetType "Gösterge"; panel saati güncellendi');
 
   // sürüm, phase-pill, spacer, Debug şeması
-  assert.equal(a.d.querySelector('.brand-version').textContent, 'v0.16.0');
+  assert.equal(a.d.querySelector('.brand-version').textContent, 'v0.17.0');
   assert.equal(a.d.querySelector('.phase-pill'), null);
   assert.equal(a.d.querySelectorAll('.dist-layout-spacer').length, 2);
   assert.equal(a.d.querySelectorAll('.dist-layout-spacer.ind-panel').length, 1);
   assert.match(a.d.getElementById('schemaSql').textContent, /CREATE TABLE market_indicators/);
   assert.ok([...a.d.querySelectorAll('#tableGrid .table-card')].some(c => /market_indicators/.test(c.textContent) && /9/.test(c.querySelector('.rowcount').textContent)));
-  ok('v0.16.0, phase-pill yok, yalnızca Portföy Dağılımı spacer\'ı panel oldu (Hesap Durumu\'ndaki boş kaldı), Debug şemasında market_indicators 9 satır');
+  ok('v0.17.0, phase-pill yok, yalnızca Portföy Dağılımı spacer\'ı panel oldu (Hesap Durumu\'ndaki boş kaldı), Debug şemasında market_indicators 9 satır');
 
   // =============== 2) A <-> B geçişi ===============
   const toggle = a.d.getElementById('indViewToggleBtn');
@@ -422,6 +422,38 @@ const pricesReqs = a => a.requests.filter(r => r.url.endsWith('/pricesPost'));
     assert.equal(a.d.querySelectorAll('#indPanelBody .ind-spark').length, 0);
     assert.equal(a.logLines().filter(l => /Haftalık mini grafikler alınamadı/.test(l)).length, 1);
     ok('eski Worker (v2.0, /sparklinePost 404): değerler çalışıyor, mini grafikler yok, tek uyarı günlüğe yazıldı');
+    await a.close();
+  }
+
+  // =============== 10) v0.17: parametrik mini grafik süresi, kutu düzeni, ok yok ===============
+  {
+    a = await boot();
+    await a.waitFor(() => a.tiles().length === 9 && a.tiles().every(t => t.querySelector('.ind-spark')), 'mini grafikler');
+    const sr = () => a.requests.filter(r => r.url.endsWith('/sparklinePost'));
+    assert.equal(sr().length, 1); assert.equal(sr()[0].body.days, 15);
+    ok('mini grafik süresi varsayılan 15 gün: /sparklinePost isteği days=15 ile gidiyor');
+    const t = a.tiles()[0];
+    const kids = [...t.children].map(c => c.className.split(' ')[0]);
+    assert.deepEqual(kids, ['ind-tile-link', 'ind-tile-label', 'ind-head-val', 'ind-tile-foot']);
+    assert.ok(t.querySelector('.ind-tile-foot .ind-sub') && t.querySelector('.ind-tile-foot .ind-spark'));
+    assert.equal(a.d.querySelectorAll('#indPanelBody .ind-ext').length, 0);
+    assert.equal(t.querySelector('.ind-tile-label svg'), null);
+    assert.match(t.title, /son 15 gün: yükseliş/);
+    ok('kutu düzeni: etiket → manşet değer → altta (alt değer + mini grafik yan yana); etiket yanında ok yok; tooltip "son 15 gün"');
+    // süreyi değiştir
+    a.click(a.d.getElementById('indEditBtn'));
+    const sd = a.d.getElementById('indSparkDays'); assert.equal(sd.value, '15');
+    sd.value = '1'; a.click(a.d.getElementById('indEditSaveBtn'));
+    assert.match(a.d.getElementById('indEditError').textContent, /2-365/); assert.equal(a.d.getElementById('indicatorEditModal').hidden, false);
+    sd.value = '30'; a.click(a.d.getElementById('indEditSaveBtn'));
+    assert.equal(a.d.getElementById('indicatorEditModal').hidden, true);
+    await a.waitFor(() => sr().length === 2, 'yeni süreyle yeniden çekim');
+    assert.equal(sr()[1].body.days, 30); assert.equal(a.w.localStorage.getItem('investor_spark_days'), '30');
+    await a.waitFor(() => /son 30 gün/.test(a.tiles()[0].title), 'tooltip 30 gün');
+    a.click(a.d.getElementById('indViewToggleBtn'));
+    await a.waitFor(() => a.d.querySelector('#indPanelBody table.ind-table'), 'tablo');
+    assert.ok([...a.d.querySelectorAll('#indPanelBody thead th')].some(th => th.textContent === '30 Gün'));
+    ok('süre 30 yapılınca: 2-365 dışı reddediliyor, ayar saklanıyor, seriler days=30 ile yeniden çekiliyor, tablo başlığı "30 Gün"');
     await a.close();
   }
 
