@@ -227,7 +227,31 @@ html.dark{ --ind-pos-ink:var(--teal); --ind-neg-ink:var(--accent); }
   display:flex; flex-direction:column; justify-content:space-between; min-width:0;
 }
 .ind-tile.value-first{ background:var(--surface-2); }
-.ind-tile-label{ font-size:12px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ind-tile-label{ display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; min-width:0; }
+.ind-tile-label-text{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ind-ext{ flex:0 0 auto; color:var(--muted); }
+/* v0.16: tüm kutu TradingView bağlantısı (görünmez kaplama bağlantısı — klavye ile de odaklanır) */
+.ind-tile{ position:relative; }
+.ind-tile.has-link{ transition:border-color .15s; }
+.ind-tile.has-link:hover{ border-color:var(--teal); }
+.ind-tile.has-link:hover .ind-ext{ color:var(--teal); }
+.ind-tile-link{ position:absolute; inset:0; border-radius:inherit; z-index:2; }
+.ind-tile-link:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+.ind-tile-body{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.ind-tile-body > div:first-child{ min-width:0; }
+/* v0.16: haftalık mini grafik (eksensiz) */
+:root{ --spark-up:#1A9E5F; --spark-down:#D6382B; --spark-flat:var(--muted); }
+html.dark{ --spark-up:#3DD68C; --spark-down:#FF6B5B; }
+.ind-spark{ position:relative; width:52px; height:34px; flex:0 0 auto; }
+.ind-spark svg{ display:block; width:100%; height:100%; overflow:visible; }
+.ind-spark polyline{ fill:none; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+.ind-spark.up polyline{ stroke:var(--spark-up); } .ind-spark.down polyline{ stroke:var(--spark-down); } .ind-spark.flat polyline{ stroke:var(--spark-flat); }
+.ind-spark-dot{ position:absolute; right:-2px; width:5px; height:5px; margin-top:-2.5px; border-radius:50%; }
+.ind-spark.up .ind-spark-dot{ background:var(--spark-up); } .ind-spark.down .ind-spark-dot{ background:var(--spark-down); } .ind-spark.flat .ind-spark-dot{ background:var(--spark-flat); }
+.ind-spark.mini{ width:52px; height:18px; }
+.ind-table td.ind-t-spark{ width:72px; }
+.ind-t-name{ display:inline-flex; align-items:center; gap:5px; color:inherit; text-decoration:none; }
+a.ind-t-name:hover{ color:var(--teal); }
 .ind-head-val{ display:flex; align-items:center; gap:5px; font-family:var(--font-mono); font-size:23px; font-weight:600; line-height:1.1; white-space:nowrap; }
 .ind-sub{ display:flex; align-items:center; gap:5px; font-family:var(--font-mono); font-size:12px; color:var(--muted); margin-top:4px; white-space:nowrap; }
 .ind-sub.delta{ font-size:12.5px; font-weight:600; }
@@ -260,7 +284,7 @@ table.ind-table{ width:100%; border-collapse:collapse; font-size:13px; }
 /* Düzenleme penceresi */
 .modal-box.ind-editor-box{ width:min(1000px, 94%); }
 .ind-edit-wrap{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius-md); }
-table.ind-edit-table{ width:100%; border-collapse:collapse; min-width:780px; }
+table.ind-edit-table{ width:100%; border-collapse:collapse; min-width:900px; }
 .ind-edit-table th{
   padding:6px 8px; text-align:left; background:var(--surface-2);
   font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--muted);
@@ -544,7 +568,7 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
   <div class="topbar-inner">
     <div class="brand">
       <span class="brand-mark">◎</span>
-      <span class="brand-text">Investor<span class="brand-version">v0.15.0</span></span>
+      <span class="brand-text">Investor<span class="brand-version">v0.16.0</span></span>
     </div>
     <div class="topbar-right">
       <div class="mode-toggle" role="group" aria-label="Hesaplama modu">
@@ -856,7 +880,7 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
 
 </main>
 
-<footer>Investor v0.15.0</footer>
+<footer>Investor v0.16.0</footer>
 
 <!-- ================= MODAL: Import Data ================= -->
 <div class="modal-overlay" id="importDataModal" hidden>
@@ -897,6 +921,15 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
       <button type="button" class="modal-close" data-close="releaseNotesModal" aria-label="Kapat">&#x2715;</button>
     </div>
     <div class="modal-body">
+      <div class="release-note-entry">
+        <h3>v0.16.0 — Gösterge Değerler: TradingView bağlantısı + haftalık mini grafik</h3>
+        <ul>
+          <li><b>TV SEMBOLÜ alanı:</b> Gösterge düzenleme tablosuna "TV SEMBOLÜ" sütunu eklendi. Varsayılanlar: S&amp;P 500 → SP500, Nasdaq 100 → US100, Dow Jones → DJI, Russell 2000 → RUT, Çip Endeksi → SOX, VIX → VIX, ABD 10 Yıllık Faiz → TNX, Dolar Endeksi → DXY, Ham Petrol → USOIL. Eski veritabanı dosyaları açılışta otomatik güncellenir (yeni <code>tv_symbol</code> kolonu, varsayılan göstergelere TV sembolü yazılır)</li>
+          <li><b>Kutuya tıklayınca TradingView:</b> tüm gösterge kutusu (tablo görünümünde gösterge adı) TV sembolüyle TradingView grafiğine yeni sekmede açılır. TV sembolü boşsa kutu bağlantısız kalır</li>
+          <li><b>Haftalık mini grafik:</b> her kutunun sağında son 1 haftayı gösteren küçük, eksensiz çizgi grafik. Hafta boyunca yükseliş yeşil, düşüş kırmızı çizilir (tablo görünümünde "1 Hafta" sütunu). Seriler 30 dakika önbelleğe alınır</li>
+          <li><b>Worker v2.1.0 gerekir:</b> haftalık seri için yeni <code>POST /sparklinePost</code> ucu eklendi. Worker'ı yeniden deploy etmezseniz her şey eskisi gibi çalışır, yalnızca mini grafikler görünmez</li>
+        </ul>
+      </div>
       <div class="release-note-entry">
         <h3>v0.15.0 — Gösterge Değerler</h3>
         <ul>
@@ -1344,14 +1377,14 @@ footer{ text-align:center; color:var(--muted); font-size:11.5px; padding:0px 24p
       <button type="button" class="modal-close" data-close="indicatorEditModal" aria-label="Kapat">&#x2715;</button>
     </div>
     <div class="modal-body">
-      <p class="muted-note" style="line-height:1.6; margin:0;">Semboller Yahoo Finance sembolleridir (ör. <code>^GSPC</code>, <code>DX-Y.NYB</code>, <code>CL=F</code>). <b>Manşet</b>: "Gün içi %" seçilirse manşette günlük değişim, altında değer; "Anlık değer" seçilirse manşette değer, altında günlük değişim gösterilir. Ekranda önce "Gün içi %" olanlar, sonra "Anlık değer" olanlar listelenir; sıra, her grubun kendi içinde geçerlidir. Değişiklikler Kaydet'e basana kadar uygulanmaz.</p>
+      <p class="muted-note" style="line-height:1.6; margin:0;">Semboller Yahoo Finance sembolleridir (ör. <code>^GSPC</code>, <code>DX-Y.NYB</code>, <code>CL=F</code>). <b>TV Sembolü</b>, kutuya tıklanınca açılan TradingView grafiğinin sembolüdür (ör. <code>SP500</code>, <code>US100</code>, <code>DXY</code>); boş bırakılırsa kutu bağlantısız olur. <b>Manşet</b>: "Gün içi %" seçilirse manşette günlük değişim, altında değer; "Anlık değer" seçilirse manşette değer, altında günlük değişim gösterilir. Ekranda önce "Gün içi %" olanlar, sonra "Anlık değer" olanlar listelenir; sıra, her grubun kendi içinde geçerlidir. Değişiklikler Kaydet'e basana kadar uygulanmaz.</p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button type="button" class="import-btn secondary" id="indEditAddBtn">+ Gösterge Ekle</button>
         <button type="button" class="import-btn secondary" id="indEditResetBtn">Varsayılanlara Dön</button>
       </div>
       <div class="ind-edit-wrap">
         <table class="ind-edit-table">
-          <thead><tr><th style="width:64px;">Sıra</th><th>Etiket</th><th style="width:130px;">Yahoo Sembolü</th><th style="width:124px;">Manşet</th><th style="width:76px;">Ondalık</th><th style="width:64px;">Ön ek</th><th style="width:64px;">Son ek</th><th style="width:56px;">Aktif</th><th style="width:44px;"></th></tr></thead>
+          <thead><tr><th style="width:64px;">Sıra</th><th>Etiket</th><th style="width:130px;">Yahoo Sembolü</th><th style="width:120px;">TV SEMBOLÜ</th><th style="width:124px;">Manşet</th><th style="width:76px;">Ondalık</th><th style="width:64px;">Ön ek</th><th style="width:64px;">Son ek</th><th style="width:56px;">Aktif</th><th style="width:44px;"></th></tr></thead>
           <tbody id="indEditBody"></tbody>
         </table>
       </div>
@@ -1731,21 +1764,23 @@ else if (typeof exports === 'object'){
 
   // v0.15: Gösterge Değerler paneli (Portföy Dağılımı'nın yanı) — tüm parametreler burada
   const INDICATOR_TTL_MS = 5 * 60 * 1000;          // gösterge değeri önbellek ömrü: 5 dakika
-  const INDICATOR_AUTO_REFRESH_MS = 60 * 1000;     // sekme açıkken TTL kontrol aralığı (süresi dolanlar yenilenir)
+  const INDICATOR_AUTO_REFRESH_MS = 60 * 1000;
+  const SPARK_TTL_MS = 30 * 60 * 1000;             // v0.16: haftalık mini grafik serisi önbellek ömrü: 30 dakika
+  const SPARK_CACHE_PREFIX = 'investor_spark_v1_';     // sekme açıkken TTL kontrol aralığı (süresi dolanlar yenilenir)
   const INDICATOR_CACHE_PREFIX = 'investor_indicator_v1_';
   const INDICATOR_VIEW_KEY = 'investor_indicator_view'; // 'cards' (varsayılan) | 'table'
   // Yeni/eski veritabanı ilk kez market_indicators tablosunu aldığında yüklenen varsayılan liste.
   // mode: 'change' = manşette gün içi/son gün %, altında değer · 'value' = manşette değer, altında %
   const INDICATOR_DEFAULTS = [
-    { label: 'S&P 500',            symbol: '^GSPC',    mode: 'change', decimals: 2 },
-    { label: 'Nasdaq 100',         symbol: '^NDX',     mode: 'change', decimals: 2 },
-    { label: 'Dow Jones',          symbol: '^DJI',     mode: 'change', decimals: 2 },
-    { label: 'Russell 2000',       symbol: '^RUT',     mode: 'change', decimals: 2 },
-    { label: 'Çip Endeksi (SOX)',  symbol: '^SOX',     mode: 'change', decimals: 2 },
-    { label: 'VIX',                symbol: '^VIX',     mode: 'value',  decimals: 2 },
-    { label: 'ABD 10 Yıllık Faiz', symbol: '^TNX',     mode: 'value',  decimals: 2, prefix: '%' },
-    { label: 'Dolar Endeksi',      symbol: 'DX-Y.NYB', mode: 'value',  decimals: 2 },
-    { label: 'Ham Petrol (USOIL)', symbol: 'CL=F',     mode: 'value',  decimals: 2, prefix: '$' }
+    { label: 'S&P 500',            symbol: '^GSPC', tv: 'SP500',    mode: 'change', decimals: 2 },
+    { label: 'Nasdaq 100',         symbol: '^NDX', tv: 'US100',     mode: 'change', decimals: 2 },
+    { label: 'Dow Jones',          symbol: '^DJI', tv: 'DJI',     mode: 'change', decimals: 2 },
+    { label: 'Russell 2000',       symbol: '^RUT', tv: 'RUT',     mode: 'change', decimals: 2 },
+    { label: 'Çip Endeksi (SOX)',  symbol: '^SOX', tv: 'SOX',     mode: 'change', decimals: 2 },
+    { label: 'VIX',                symbol: '^VIX', tv: 'VIX',     mode: 'value',  decimals: 2 },
+    { label: 'ABD 10 Yıllık Faiz', symbol: '^TNX', tv: 'TNX',     mode: 'value',  decimals: 2, prefix: '%' },
+    { label: 'Dolar Endeksi',      symbol: 'DX-Y.NYB', tv: 'DXY', mode: 'value',  decimals: 2 },
+    { label: 'Ham Petrol (USOIL)', symbol: 'CL=F', tv: 'USOIL',     mode: 'value',  decimals: 2, prefix: '$' }
   ];
 
   // ---------- Theme ----------
@@ -2100,6 +2135,7 @@ else if (typeof exports === 'object'){
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   label TEXT NOT NULL,
   symbol TEXT NOT NULL,
+  tv_symbol TEXT NOT NULL DEFAULT '',
   headline_mode TEXT NOT NULL DEFAULT 'change',
   decimals INTEGER NOT NULL DEFAULT 2,
   prefix TEXT NOT NULL DEFAULT '',
@@ -3633,7 +3669,7 @@ else if (typeof exports === 'object'){
   function refreshAllPricesForce() { refreshIndicators(true); return runPriceRefresh(getTickersNeedingPrice(true)); }
   // <<< PRICE_GATEWAY_CLIENT
 
-  // >>> INDICATORS_CLIENT — v0.15 (testlerde bu iki işaret arasındaki GERÇEK kod çıkarılıp çalıştırılır)
+  // >>> INDICATORS_CLIENT — v0.15/v0.16 (testlerde bu iki işaret arasındaki GERÇEK kod çıkarılıp çalıştırılır)
   // ================= Gösterge Değerler (v0.15) =================
   // Portföy Dağılımı'nın yanındaki panel. Göstergeler veritabanında (market_indicators) parametrik tanımlıdır;
   // panel başlığındaki düzenleme düğmesinden eklenip çıkarılır. Fiyatlar fiyat ağ geçidinden gelir
@@ -3676,6 +3712,47 @@ else if (typeof exports === 'object'){
     } catch (e) {}
   }
 
+  // ---------- v0.16: haftalık mini grafik serisi önbelleği ----------
+  let sparkFetchInFlight = false;
+  let sparkWarned = false;
+  function sparkCacheRead(symbol, honorTtl) {
+    try {
+      const raw = localStorage.getItem(SPARK_CACHE_PREFIX + symbol);
+      if (!raw) return null;
+      const o = JSON.parse(raw);
+      if (!o || !Array.isArray(o.points) || o.points.length < 2) return null;
+      if (honorTtl && Date.now() - o.timestamp > SPARK_TTL_MS) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function sparkCacheWrite(symbol, r) {
+    try { localStorage.setItem(SPARK_CACHE_PREFIX + symbol, JSON.stringify({ symbol, points: r.points, timestamp: Date.now() })); } catch (e) {}
+  }
+  // Saf fonksiyon: seriyi 0-100 kutusuna oturtur (eksensiz çizgi). Renk: tüm hafta yükseliş = up, düşüş = down.
+  function buildSparkline(points) {
+    if (!Array.isArray(points) || points.length < 2) return null;
+    const nums = points.filter(v => typeof v === 'number' && isFinite(v));
+    if (nums.length < 2) return null;
+    const lo = Math.min(...nums), hi = Math.max(...nums);
+    const span = hi - lo;
+    const n = nums.length;
+    const ys = nums.map(v => span === 0 ? 50 : 100 - (8 + (v - lo) / span * 84));
+    const pts = ys.map((y, i) => `${(i * 100 / (n - 1)).toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const first = nums[0], last = nums[n - 1];
+    return { pts, lastY: ys[n - 1], dir: last > first ? 'up' : (last < first ? 'down' : 'flat') };
+  }
+  function sparkHtml(spark, mini) {
+    if (!spark) return '';
+    return `<span class="ind-spark ${spark.dir}${mini ? ' mini' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${spark.pts}"/></svg><span class="ind-spark-dot" style="top:${spark.lastY.toFixed(1)}%"></span></span>`;
+  }
+  const SPARK_DIR_TEXT = { up: 'hafta boyunca yükseliş', down: 'hafta boyunca düşüş', flat: 'hafta yatay' };
+  // TradingView bağlantısı: TV sembolü boşsa bağlantı yok
+  function indicatorTvUrl(row) {
+    const t = String((row && row.tv_symbol) || '').trim();
+    return t ? TRADINGVIEW_CHART_URL + encodeURIComponent(t) : '';
+  }
+  const IND_EXT_ICON = '<svg class="ind-ext" width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 1.5h5.5V7M8.5 1.5L1.5 8.5"/></svg>';
+
   // ---------- veri ----------
   function loadIndicatorRows(onlyEnabled) {
     return dbAll(`SELECT * FROM market_indicators ${onlyEnabled ? 'WHERE enabled=1' : ''} ORDER BY sort_order ASC, id ASC`);
@@ -3697,13 +3774,13 @@ else if (typeof exports === 'object'){
   }
 
   // Saf fonksiyon: bir göstergenin ekranda ne gösterileceğini üretir (kart ve tablo aynı modeli kullanır)
-  function buildIndicatorView(row, entry, errText) {
+  function buildIndicatorView(row, entry, errText, sparkSeries) {
     const pct = indicatorChangePct(entry);
     const dir = pct === null ? 'none' : (pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat'));
     const valueText = entry ? formatIndicatorValue(entry.price, row) : '—';
     const pctText = pct === null ? '—' : formatPctCell(pct);
     const valueFirst = row.headline_mode === 'value';
-    const v = { label: row.label, valueFirst, hasData: !!entry };
+    const v = { label: row.label, valueFirst, hasData: !!entry, url: indicatorTvUrl(row), spark: buildSparkline(sparkSeries) };
     if (valueFirst) { v.headText = valueText; v.headDir = 'none'; v.subText = pctText; v.subDir = dir; v.subKind = 'delta'; }
     else { v.headText = pctText; v.headDir = dir; v.subText = valueText; v.subDir = 'none'; v.subKind = 'plain'; }
     if (!entry) {
@@ -3713,6 +3790,8 @@ else if (typeof exports === 'object'){
     } else {
       v.tip = `${row.symbol}${entry.asOf ? ' · ' + entry.asOf : ''}${errText ? ' · son yenileme başarısız: ' + errText : ''}`;
     }
+    if (v.spark) v.tip += ` · son 1 hafta: ${SPARK_DIR_TEXT[v.spark.dir]}`;
+    if (v.url) v.tip += ' · TradingView\'de aç';
     return v;
   }
 
@@ -3727,18 +3806,21 @@ else if (typeof exports === 'object'){
   function indicatorCardHtml(v) {
     const head = `<div class="ind-head-val ${indDirClass(v.headDir)}">${indTri(v.headDir)}${escapeHtml(v.headText)}</div>`;
     const sub = `<div class="ind-sub ${v.subKind === 'delta' ? 'delta ' : ''}${indDirClass(v.subDir)}">${indTri(v.subDir)}${escapeHtml(v.subText)}</div>`;
-    return `<div class="ind-tile${v.valueFirst ? ' value-first' : ''}" title="${escapeHtml(v.tip)}"><span class="ind-tile-label">${escapeHtml(v.label)}</span><div>${head}${sub}</div></div>`;
+    const link = v.url ? `<a class="ind-tile-link" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(v.label)} — TradingView'de grafiği aç"></a>` : '';
+    const label = `<span class="ind-tile-label"><span class="ind-tile-label-text">${escapeHtml(v.label)}</span>${v.url ? IND_EXT_ICON : ''}</span>`;
+    return `<div class="ind-tile${v.valueFirst ? ' value-first' : ''}${v.url ? ' has-link' : ''}" title="${escapeHtml(v.tip)}">${link}${label}<div class="ind-tile-body"><div>${head}${sub}</div>${sparkHtml(v.spark, false)}</div></div>`;
   }
   function indicatorTableHtml(views) {
     const rowsHtml = list => list.map(v =>
-      `<tr title="${escapeHtml(v.tip)}"><td>${escapeHtml(v.label)}</td>` +
+      `<tr title="${escapeHtml(v.tip)}"><td>${v.url ? `<a class="ind-t-name" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(v.label)} — TradingView'de grafiği aç">${escapeHtml(v.label)}${IND_EXT_ICON}</a>` : escapeHtml(v.label)}</td>` +
       `<td class="ind-t-head ${indDirClass(v.headDir)}"><span class="ind-t-cell">${indTri(v.headDir)}${escapeHtml(v.headText)}</span></td>` +
-      `<td class="ind-t-sub ${v.subKind === 'delta' ? 'delta ' : ''}${indDirClass(v.subDir)}"><span class="ind-t-cell">${indTri(v.subDir)}${escapeHtml(v.subText)}</span></td></tr>`).join('');
+      `<td class="ind-t-sub ${v.subKind === 'delta' ? 'delta ' : ''}${indDirClass(v.subDir)}"><span class="ind-t-cell">${indTri(v.subDir)}${escapeHtml(v.subText)}</span></td>` +
+      `<td class="ind-t-spark">${sparkHtml(v.spark, true)}</td></tr>`).join('');
     const changeFirst = views.filter(v => !v.valueFirst);
     const valueFirst = views.filter(v => v.valueFirst);
-    let html = '<div class="ind-table-wrap"><table class="ind-table"><thead><tr><th>Gösterge</th><th>Manşet</th><th>Alt değer</th></tr></thead><tbody>';
-    if (changeFirst.length) html += `<tr class="ind-group"><td colspan="3">Endeksler · gün içi % / değer</td></tr>${rowsHtml(changeFirst)}`;
-    if (valueFirst.length) html += `<tr class="ind-group"><td colspan="3">Piyasa · anlık değer / gün içi %</td></tr>${rowsHtml(valueFirst)}`;
+    let html = '<div class="ind-table-wrap"><table class="ind-table"><thead><tr><th>Gösterge</th><th>Manşet</th><th>Alt değer</th><th>1 Hafta</th></tr></thead><tbody>';
+    if (changeFirst.length) html += `<tr class="ind-group"><td colspan="4">Endeksler · gün içi % / değer</td></tr>${rowsHtml(changeFirst)}`;
+    if (valueFirst.length) html += `<tr class="ind-group"><td colspan="4">Piyasa · anlık değer / gün içi %</td></tr>${rowsHtml(valueFirst)}`;
     return html + '</tbody></table></div>';
   }
 
@@ -3766,7 +3848,8 @@ else if (typeof exports === 'object'){
     const views = rows.map(r => {
       const entry = indicatorCacheRead(r.symbol, false); // süresi dolmuş son değer yine de gösterilir
       if (entry && entry.timestamp > latest) latest = entry.timestamp;
-      return buildIndicatorView(r, entry, indicatorErrors[r.symbol]);
+      const sp = sparkCacheRead(r.symbol, false); // süresi dolmuş seri de çizilir (yenisi gelene kadar)
+      return buildIndicatorView(r, entry, indicatorErrors[r.symbol], sp ? sp.points : null);
     });
     body.innerHTML = view === 'cards' ? `<div class="ind-grid">${views.map(indicatorCardHtml).join('')}</div>` : indicatorTableHtml(views);
     if (timeEl) {
@@ -3781,7 +3864,7 @@ else if (typeof exports === 'object'){
     let symbols;
     try { symbols = [...new Set(loadIndicatorRows(true).map(r => r.symbol))]; } catch (e) { return; }
     const need = symbols.filter(s => force || !indicatorCacheRead(s, true));
-    if (!need.length) { renderIndicatorPanel(); return; }
+    if (!need.length) { renderIndicatorPanel(); refreshSparklines(symbols, force); return; }
     indicatorFetchInFlight = true;
     try {
       for (let i = 0; i < need.length; i += PRICE_GATEWAY_CHUNK) {
@@ -3807,15 +3890,47 @@ else if (typeof exports === 'object'){
     } finally {
       indicatorFetchInFlight = false;
       renderIndicatorPanel();
+      refreshSparklines(symbols, force);
+    }
+  }
+
+  // v0.16: haftalık mini grafik serileri (Worker v2.1 /sparklinePost). Worker eski sürümse sessizce atlanır: kutular grafiksiz çalışır.
+  async function refreshSparklines(symbols, force) {
+    if (sparkFetchInFlight) return;
+    const need = symbols.filter(s => force || !sparkCacheRead(s, true));
+    if (!need.length) return;
+    sparkFetchInFlight = true;
+    try {
+      for (let i = 0; i < need.length; i += PRICE_GATEWAY_CHUNK) {
+        const chunk = need.slice(i, i + PRICE_GATEWAY_CHUNK);
+        let payload = null;
+        try {
+          const res = await fetch(`${PRICE_GATEWAY_URL}/sparklinePost`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: chunk.map(s => ({ id: s, assetType: 'Gösterge' })) })
+          });
+          if (res.status === 404) throw new Error('/sparklinePost bulunamadı — Cloudflare Worker\'ı v2.1 ile yeniden deploy edin');
+          if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+          payload = await res.json();
+        } catch (e) {
+          if (!sparkWarned) { sparkWarned = true; log('err', `Haftalık mini grafikler alınamadı (${e.message}).`); }
+          continue;
+        }
+        const results = (payload && payload.results) || {};
+        chunk.forEach(s => { const r = results[s]; if (r && r.ok && Array.isArray(r.points)) sparkCacheWrite(s, r); });
+      }
+    } finally {
+      sparkFetchInFlight = false;
+      renderIndicatorPanel();
     }
   }
 
   // ---------- düzenleme penceresi ----------
   function indicatorEditorBlankRow() {
-    return { label: '', symbol: '', headline_mode: 'change', decimals: 2, prefix: '', suffix: '', enabled: true };
+    return { label: '', symbol: '', tv_symbol: '', headline_mode: 'change', decimals: 2, prefix: '', suffix: '', enabled: true };
   }
   function indicatorDefaultsAsRows() {
-    return INDICATOR_DEFAULTS.map(d => ({ label: d.label, symbol: d.symbol, headline_mode: d.mode, decimals: d.decimals, prefix: d.prefix || '', suffix: d.suffix || '', enabled: true }));
+    return INDICATOR_DEFAULTS.map(d => ({ label: d.label, symbol: d.symbol, tv_symbol: d.tv || '', headline_mode: d.mode, decimals: d.decimals, prefix: d.prefix || '', suffix: d.suffix || '', enabled: true }));
   }
   // Saf fonksiyon: çalışma kopyasını doğrular/temizler. Sıra = dizi sırası.
   function normalizeIndicatorRows(rows) {
@@ -3829,7 +3944,7 @@ else if (typeof exports === 'object'){
       if (isNaN(d)) d = 2;
       d = Math.min(6, Math.max(0, d));
       out.push({
-        label, symbol, headline_mode: r.headline_mode === 'value' ? 'value' : 'change', decimals: d,
+        label, symbol, tv_symbol: String(r.tv_symbol || '').trim(), headline_mode: r.headline_mode === 'value' ? 'value' : 'change', decimals: d,
         prefix: String(r.prefix || '').trim(), suffix: String(r.suffix || '').trim(), enabled: r.enabled ? 1 : 0
       });
     }
@@ -3840,8 +3955,8 @@ else if (typeof exports === 'object'){
     try {
       dbRun('DELETE FROM market_indicators');
       rows.forEach((r, i) => dbRun(
-        `INSERT INTO market_indicators (label, symbol, headline_mode, decimals, prefix, suffix, sort_order, enabled) VALUES (?,?,?,?,?,?,?,?)`,
-        [r.label, r.symbol, r.headline_mode, r.decimals, r.prefix, r.suffix, i + 1, r.enabled]));
+        `INSERT INTO market_indicators (label, symbol, tv_symbol, headline_mode, decimals, prefix, suffix, sort_order, enabled) VALUES (?,?,?,?,?,?,?,?,?)`,
+        [r.label, r.symbol, r.tv_symbol || '', r.headline_mode, r.decimals, r.prefix, r.suffix, i + 1, r.enabled]));
       dbRun('COMMIT');
     } catch (e) {
       try { dbRun('ROLLBACK'); } catch (e2) {}
@@ -3860,13 +3975,14 @@ else if (typeof exports === 'object'){
         <td class="ind-edit-move"><button type="button" class="ind-mini-btn" data-act="up" aria-label="Yukarı taşı"${i === 0 ? ' disabled' : ''}>▲</button><button type="button" class="ind-mini-btn" data-act="down" aria-label="Aşağı taşı"${i === indEditRows.length - 1 ? ' disabled' : ''}>▼</button></td>
         <td><input class="field" data-f="label" value="${escapeHtml(r.label)}" aria-label="Etiket" placeholder="S&amp;P 500"></td>
         <td><input class="field" data-f="symbol" value="${escapeHtml(r.symbol)}" aria-label="Yahoo sembolü" placeholder="^GSPC" style="font-family:var(--font-mono);"></td>
+        <td><input class="field" data-f="tv_symbol" value="${escapeHtml(r.tv_symbol || '')}" aria-label="TradingView sembolü" placeholder="SP500" style="font-family:var(--font-mono);"></td>
         <td><select class="field" data-f="headline_mode" aria-label="Manşet"><option value="change"${r.headline_mode === 'change' ? ' selected' : ''}>Gün içi %</option><option value="value"${r.headline_mode === 'value' ? ' selected' : ''}>Anlık değer</option></select></td>
         <td><input class="field" type="number" min="0" max="6" step="1" data-f="decimals" value="${escapeHtml(r.decimals)}" aria-label="Ondalık basamak"></td>
         <td><input class="field" data-f="prefix" value="${escapeHtml(r.prefix)}" maxlength="4" aria-label="Ön ek" placeholder="$"></td>
         <td><input class="field" data-f="suffix" value="${escapeHtml(r.suffix)}" maxlength="4" aria-label="Son ek"></td>
         <td class="ind-edit-chk"><input type="checkbox" data-f="enabled"${r.enabled ? ' checked' : ''} aria-label="Aktif"></td>
         <td><button type="button" class="ind-mini-btn danger" data-act="del" aria-label="Sil">✕</button></td>
-      </tr>`).join('') || '<tr><td colspan="9" class="empty-state">Gösterge yok — "Gösterge Ekle" ile ekleyin.</td></tr>';
+      </tr>`).join('') || '<tr><td colspan="10" class="empty-state">Gösterge yok — "Gösterge Ekle" ile ekleyin.</td></tr>';
   }
   function onIndicatorEditorInput(e) {
     const tr = e.target.closest ? e.target.closest('tr[data-i]') : null;
@@ -3893,7 +4009,7 @@ else if (typeof exports === 'object'){
   function openIndicatorEditor() {
     if (!db) return;
     indEditRows = loadIndicatorRows(false).map(r => ({
-      label: r.label, symbol: r.symbol, headline_mode: r.headline_mode, decimals: r.decimals,
+      label: r.label, symbol: r.symbol, tv_symbol: r.tv_symbol || '', headline_mode: r.headline_mode, decimals: r.decimals,
       prefix: r.prefix || '', suffix: r.suffix || '', enabled: !!r.enabled
     }));
     setIndicatorEditorError('');
@@ -4529,8 +4645,8 @@ else if (typeof exports === 'object'){
   function seedMarketIndicators(database) {
     INDICATOR_DEFAULTS.forEach((d, i) => {
       database.run(
-        `INSERT INTO market_indicators (label, symbol, headline_mode, decimals, prefix, suffix, sort_order, enabled) VALUES (?,?,?,?,?,?,?,1)`,
-        [d.label, d.symbol, d.mode, d.decimals, d.prefix || '', d.suffix || '', i + 1]);
+        `INSERT INTO market_indicators (label, symbol, tv_symbol, headline_mode, decimals, prefix, suffix, sort_order, enabled) VALUES (?,?,?,?,?,?,?,?,1)`,
+        [d.label, d.symbol, d.tv || '', d.mode, d.decimals, d.prefix || '', d.suffix || '', i + 1]);
     });
   }
   function marketIndicatorsTableExists(database) {
@@ -4572,6 +4688,20 @@ else if (typeof exports === 'object'){
       }
     } catch (e) {
       log('err', 'Migrasyon hatası (asset_master.manual_price): ' + e.message);
+    }
+    // v0.16 migrasyonu: market_indicators.tv_symbol kolonu (tablo v0.15'te oluşmuşsa yoktur) + varsayılan göstergelere TV sembolü
+    try {
+      const colsI = database.exec(`PRAGMA table_info(market_indicators)`);
+      const hasTv = colsI.length && colsI[0].values.some(row => row[1] === 'tv_symbol');
+      if (colsI.length && !hasTv) {
+        database.run(`ALTER TABLE market_indicators ADD COLUMN tv_symbol TEXT NOT NULL DEFAULT ''`);
+        INDICATOR_DEFAULTS.forEach(d => {
+          if (d.tv) database.run(`UPDATE market_indicators SET tv_symbol=? WHERE symbol=? AND tv_symbol=''`, [d.tv, d.symbol]);
+        });
+        log('info', 'Şema güncellendi: market_indicators.tv_symbol kolonu eklendi, varsayılan göstergelere TradingView sembolü yazıldı (eski dosya).');
+      }
+    } catch (e) {
+      log('err', 'Migrasyon hatası (market_indicators.tv_symbol): ' + e.message);
     }
     // v0.15 migrasyonu: eski dosyalarda market_indicators tablosu yoktur — yukarıda oluşturuldu, varsayılanlarla doldurulur
     if (!hadIndicators) {

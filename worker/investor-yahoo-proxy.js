@@ -20,6 +20,11 @@
 //                          geçmiş tarih fiyatı; yanıt results ANAHTAR bazlı: {ok, price, source, method, asOf}
 //                          TEFAS için yalnızca snapshot'taki son iki iş günü desteklenir (tam seri: Faz 4).
 //
+//   POST /sparklinePost  (v2.1)            son ~1 haftalık fiyat serisi (mini grafik için)
+//     Body:  {"items":[{"id":"^GSPC","assetType":"Gösterge"}, ...]}  (en fazla 50 kalem; sembol Yahoo'ya olduğu gibi gider)
+//     Yanıt: {"fetchedAt":"…","results":{"^GSPC":{ok:true, points:[…en çok 40 kapanış…], first, last, changePct, up, from, to, interval}, …}}
+//       up = serinin SON değeri ilk değerinden büyük mü (tüm hafta yükseliş = true). Hatalı kalem: {ok:false, error}
+//
 //   GET  /health                           sürüm + TEFAS snapshot durumu (dağıtımı doğrulamak için tarayıcıdan açın)
 //
 // Yönlendirme (assetType -> kaynak):
@@ -160,7 +165,7 @@ async function fetchHistoricalPrice(symbol, dateStr, timeStr) {
 // ============================================================================================
 // v2 — FİYAT AĞ GEÇİDİ
 // ============================================================================================
-const WORKER_VERSION = '2.0.0';
+const WORKER_VERSION = '2.1.0';
 const TEFAS_SNAPSHOT_URL = 'https://raw.githubusercontent.com/SelimY/Investor/data/tefas_prices.json';
 const TEFAS_SNAPSHOT_MEMO_MS = 5 * 60 * 1000;   // isolate içi bellek ömrü
 const TEFAS_SNAPSHOT_EDGE_TTL_S = 1800;         // Cloudflare edge önbelleği (sn)
@@ -378,6 +383,65 @@ async function handleHistoricalItems(rawItems) {
   return jsonResponse({ fetchedAt: new Date().toISOString(), results });
 }
 
+// ---------- v2.1: Haftalık mini grafik (sparkline) serisi ----------
+const SPARK_MAX_POINTS = 40;
+const SPARK_EDGE_TTL_S = 900;   // Yahoo yanıtı Cloudflare edge'de 15 dk tutulur
+
+function downsampleSeries(arr, max) {
+  if (arr.length <= max) return arr.slice();
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(arr[Math.round(i * (arr.length - 1) / (max - 1))]);
+  return out;
+}
+
+async function yahooSparkline(symbol) {
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=60m`;
+    const res = await fetch(url, { headers: { 'User-Agent': YAHOO_UA }, cf: { cacheTtl: SPARK_EDGE_TTL_S, cacheEverything: true } });
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    const chartErr = data && data.chart && data.chart.error;
+    if (chartErr) return { ok: false, source: 'yahoo', error: chartErr.description || chartErr.code || 'Yahoo API hatası' };
+    if (!res.ok) return { ok: false, source: 'yahoo', error: `HTTP ${res.status}` };
+    const r = data && data.chart && data.chart.result && data.chart.result[0];
+    const ts = (r && r.timestamp) || [];
+    const closes = (r && r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close) || [];
+    const pts = [], times = [];
+    for (let i = 0; i < closes.length; i++) {
+      if (typeof closes[i] === 'number' && isFinite(closes[i])) { pts.push(closes[i]); times.push(ts[i]); }
+    }
+    if (pts.length < 2) return { ok: false, source: 'yahoo', error: 'Haftalık seri bulunamadı' };
+    const first = pts[0], last = pts[pts.length - 1];
+    return {
+      ok: true, source: 'yahoo', interval: '60m',
+      points: downsampleSeries(pts, SPARK_MAX_POINTS).map(v => Math.round(v * 10000) / 10000),
+      first, last,
+      changePct: first ? (last - first) / first * 100 : null,
+      up: last > first,
+      from: new Date(times[0] * 1000).toISOString(),
+      to: new Date(times[times.length - 1] * 1000).toISOString()
+    };
+  } catch (e) {
+    return { ok: false, source: 'yahoo', error: e.message || 'Ağ hatası' };
+  }
+}
+
+async function handleSparklinePost(request) {
+  let body;
+  try { body = await request.json(); }
+  catch (e) { return jsonResponse({ error: 'Geçersiz JSON gövdesi — { "items": [{"id":"^GSPC"}] } bekleniyor' }, 400); }
+  const raw = Array.isArray(body && body.items) ? body.items : [];
+  if (!raw.length) return jsonResponse({ error: 'items listesi boş veya eksik' }, 400);
+  if (raw.length > MAX_ITEMS) return jsonResponse({ error: `Tek istekte en fazla ${MAX_ITEMS} kalem desteklenir` }, 400);
+  const items = normalizeItems(raw);
+  if (!items) return jsonResponse({ error: 'Her kalemde boş olmayan bir "id" gerekli' }, 400);
+  const results = {};
+  await Promise.all(items.map(async it => {
+    results[it.id] = await yahooSparkline(yahooSymbolFor(it.ticker, it.assetType));
+  }));
+  return jsonResponse({ fetchedAt: new Date().toISOString(), results });
+}
+
 async function handleHealth() {
   const nowMs = Date.now();
   let tefas;
@@ -385,7 +449,7 @@ async function handleHealth() {
   catch (e) { tefas = { ok: false, error: e.message || String(e) }; }
   return jsonResponse({
     ok: true, worker: 'investor-price-gateway', version: WORKER_VERSION,
-    endpoints: ['POST /pricesPost', 'POST /historicalPost', 'GET /health', 'POST /quotePost (eski)', 'GET /quoteGet (eski)'],
+    endpoints: ['POST /pricesPost', 'POST /sparklinePost', 'POST /historicalPost', 'GET /health', 'POST /quotePost (eski)', 'GET /quoteGet (eski)'],
     tefas
   });
 }
@@ -397,6 +461,12 @@ async function route(request) {
   if (url.pathname === '/pricesPost') {
     if (request.method !== 'POST') return jsonResponse({ error: '/pricesPost yalnızca POST metodunu kabul eder' }, 405);
     return handlePricesPost(request);
+  }
+
+  // ---------- v2.1: POST /sparklinePost ----------
+  if (url.pathname === '/sparklinePost') {
+    if (request.method !== 'POST') return jsonResponse({ error: '/sparklinePost yalnızca POST metodunu kabul eder' }, 405);
+    return handleSparklinePost(request);
   }
 
   // ---------- v2: GET /health ----------
