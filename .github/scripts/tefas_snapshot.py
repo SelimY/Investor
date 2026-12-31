@@ -13,6 +13,7 @@ Mantık
 import json
 import os
 import sys
+import time
 from datetime import date, datetime, timedelta, timezone
 
 try:
@@ -100,11 +101,29 @@ def run(fetch, version="?", today=None):
     return snap
 
 
+FETCH_ATTEMPTS = int(os.environ.get("TEFAS_FETCH_ATTEMPTS", "4"))
+FETCH_BACKOFF_S = int(os.environ.get("TEFAS_FETCH_BACKOFF_S", "45"))
+
+
+def with_retry(fn, attempts=FETCH_ATTEMPTS, backoff=FETCH_BACKOFF_S, sleep=time.sleep):
+    """Geçici ağ hatalarında (ör. curl 28 zaman aşımı) aynı isteği artan bekleyişle yeniden dener.
+    BOŞ sonuç hata değildir ve yeniden denenmez; tüm denemeler başarısız olursa son istisna fırlatılır."""
+    for i in range(1, attempts + 1):
+        try:
+            return fn()
+        except Exception as e:  # tefasmak.TefasAPIError dahil
+            if i == attempts:
+                raise
+            wait = backoff * i
+            log(f"TEFAS isteği başarısız (deneme {i}/{attempts}): {e} — {wait} sn sonra yeniden denenecek")
+            sleep(wait)
+
+
 def main():
     import tefasmak
 
     def fetch(yyyymmdd):
-        return tefasmak.fonlar_son_fiyat_bulk(FUND_TYPE, tarih=yyyymmdd)
+        return with_retry(lambda: tefasmak.fonlar_son_fiyat_bulk(FUND_TYPE, tarih=yyyymmdd))
 
     version = getattr(tefasmak, "__version__", "?")
     snap = run(fetch, version)
